@@ -96,6 +96,6 @@ This runs TypeScript validation, Oxlint, a production build, and backend tests u
 
 Original supplied images in `docs/design-references/` informed the mint canvas, warm ivory sidebar, green active navigation, summary cards, single-page assessment form, and M04 details, rubric, and conversation review tabs. Illustrative counts and scores are not used as operational data. Behavioral flags and nonfunctional notification/settings controls were excluded.
 
-## Next milestone
+## Pitch preparation
 
-M05 covers broader end-to-end validation, refinement, and pitch preparation after approval. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+M05 results and the localhost runbook are in [docs/PITCH_DEMO_GUIDE.md](docs/PITCH_DEMO_GUIDE.md). The local DB contains a genuine completed synthetic-audio/Groq session; preserve its database and protected recordings together. Physical browser microphone capture remains unverified. See [docs/PROGRESS.md](docs/PROGRESS.md).

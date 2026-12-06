@@ -61,10 +61,20 @@ Run `.\scripts\start-dev.ps1`, open `http://127.0.0.1:5173`, choose an enrolled 
 - AI recommendations are not grades. The teacher must choose every criterion score and explicitly finalize.
 - Demo identity selection remains open and is unsuitable for production or real learner data.
 
-### Manual browser verification remaining
+### Remaining manual browser verification
 
-Run `.\scripts\start-dev.ps1`, open `http://127.0.0.1:5173`, select an enrolled demo student, and use a new available published assessment. Choose **Check microphone**, accept the browser permission prompt, record and submit a consenting adult synthetic educational answer, and continue until the session is submitted. Switch to Mara Cruz, open **Results & review**, run **Generate analysis**, inspect the Details, Rubric Results and Conversation tabs, adjust a score, save feedback, and use **Review & Finalize** to verify its confirmation dialog. Then choose the same student and verify the finalized result. Use only fictional data and consenting adult audio.
+Run `.\scripts\start-dev.ps1` and select Jamie Reyes or Miguel Santos for the unused pitch assessment. Open its instructions, explicitly request microphone access, record/preview/submit a consenting adult answer, and continue until submission. Browser M05 verified teacher Details/Rubric/Conversation, audio playback, explicit finalization confirmation, and the finalized student result. Before a live pitch, still verify a changed criterion score and recalculated teacher total in a fresh review; AI recommendations remain separate. Use only synthetic content and consenting adult audio.
 
 ## M05 — End-to-end testing and pitch preparation
 
-**Status: Not started.**
+**Status: Implemented; PARTIAL verification.** Added `backend/app/db/pitch_demo.py` and `scripts/prepare-pitch-demo.ps1`. Preparation is additive and idempotent. It created published assessment ID 6 without changing the five existing assessments, three sessions, or existing evaluation. A repeat returned the same assessment and created no duplicate session/evaluation. No schema migration was needed.
+
+- Both configured Groq models `openai/gpt-oss-120b` and `whisper-large-v3-turbo` reported available through safe readiness; no credentials were emitted.
+- Two synthetic English answers were transcribed live. The initial response produced a relevant follow-up; the follow-up response/transcription/completion request took 3.22 s. The initial request latency was not captured. No physical microphone audio was captured.
+- Initial numeric evaluation attempts failed because Groq used ellipses/non-contiguous evidence, which strict validation correctly rejected. Updated the system instruction to require exact contiguous quotes; after restarting the service, actual live attempt 3 passed in 4.44 s. Each of the three criteria received a numeric 4/4 recommendation, excerpts were verified against original transcripts, and the server calculated 12/12. Validation bounds were not weakened.
+- Browser review showed saved details, rubric, conversation, AI evidence, and original transcripts. The preserved synthetic audio played in the browser; the control switched to Pause and back. Teacher feedback and an explicit confirmation dialog were used to finalize 12/12. AI recommendation remained distinct. Ana Dela Cruz saw the teacher-approved result and feedback.
+- Student result was inspected at default desktop and 390×844. No browser console errors/warnings were captured. Screenshots were visually inspected, but no local export path was available.
+- The completed backup is assessment 6, session 4, student Ana Dela Cruz, with live transcripts, generated follow-up, evaluation attempt 3, evidence, and final review. After finalization, the workspace backend was restarted; the teacher review still returned the finalized draft and decision, both protected audio files returned 200, and Ana’s student result remained available. Alembic remained at head.
+- Physical microphone recording and the full fresh browser-recording journey remain manual. Browser-driven assessment creation/question-generation flow also remains unverified in M05.
+
+Pitch runbook: [PITCH_DEMO_GUIDE.md](PITCH_DEMO_GUIDE.md).
