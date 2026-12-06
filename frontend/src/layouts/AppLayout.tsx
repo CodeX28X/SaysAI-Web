@@ -1,0 +1,9 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { ArrowLeftRight, BookOpenCheck, ClipboardList, GraduationCap, LayoutDashboard, Settings2 } from 'lucide-react'
+import { ApiStatus } from '../components/ApiStatus'
+
+export function AppLayout({ role }: { role: 'teacher' | 'student' }) {
+  const navigate = useNavigate()
+  const isTeacher = role === 'teacher'
+  return <div className="app-frame"><aside className="sidebar"><NavLink to="/" className="wordmark"><span>Says<span className="brand-ai">AI</span></span></NavLink><div className="workspace-label">{isTeacher ? 'TEACHER WORKSPACE' : 'STUDENT WORKSPACE'}</div><nav className="side-nav">{(isTeacher ? [[LayoutDashboard,'Overview','/teacher'],[ClipboardList,'Assessments','/teacher/assessments'],[BookOpenCheck,'Results & review','/teacher/results']] : [[LayoutDashboard,'Overview','/student'],[GraduationCap,'My assessments','/student/assessments']]).map(([Icon,label,to]) => <NavLink key={String(to)} end to={String(to)} className={({isActive}) => `nav-link ${isActive?'active':''}`}><Icon size={18}/><span>{String(label)}</span></NavLink>)}</nav><div className="sidebar-bottom"><button className="nav-link text-button"><Settings2 size={18}/><span>Preferences</span></button><ApiStatus/></div></aside><main className="main-area"><header className="topbar"><div className="mobile-brand"><span>Says<span className="brand-ai">AI</span></span></div><div className="demo-pill"><span className="demo-dot"/> DEMO ENVIRONMENT</div><div className="profile"><div className="avatar">{isTeacher?'MC':'JR'}</div><div><strong>{isTeacher?'Mara Cruz':'Jamie Reyes'}</strong><span>{isTeacher?'Teacher':'Grade 8 student'}</span></div><button aria-label="Switch role" className="switch-role" onClick={() => navigate('/')}><ArrowLeftRight size={17}/></button></div></header><div className="content"><Outlet/></div></main></div>
+}
