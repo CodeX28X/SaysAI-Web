@@ -1,0 +1,1 @@
+export function StatusBadge({status}:{status:string}) { const label=status.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase()); return <span className={`status-badge status-${status}`}>{label}</span> }

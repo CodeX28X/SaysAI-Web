@@ -1,8 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
-import { Placeholder } from './pages/Placeholder'
 import { RoleSelect } from './pages/RoleSelect'
+import { TeacherDashboardPage } from './pages/TeacherDashboard'
+import { ClassesPage, ClassDetailPage } from './pages/Classes'
+import { AssessmentsPage, AssessmentAttemptsPage } from './pages/Assessments'
+import { AssessmentFormPage } from './pages/AssessmentForm'
+import { StudentDashboardPage, StudentAssessmentPage, StudentSessionPage } from './pages/Student'
 
 export default function App() {
- return <Routes><Route path="/" element={<RoleSelect/>}/><Route path="/teacher" element={<AppLayout role="teacher"/>}><Route index element={<Placeholder kind="teacher-home"/>}/><Route path="assessments" element={<Placeholder kind="teacher-assessments"/>}/><Route path="assessments/new" element={<Placeholder kind="teacher-create"/>}/><Route path="results" element={<Placeholder kind="teacher-results"/>}/></Route><Route path="/student" element={<AppLayout role="student"/>}><Route index element={<Placeholder kind="student-home"/>}/><Route path="assessments" element={<Placeholder kind="student-assessments"/>}/><Route path="assessments/:id/session" element={<Placeholder kind="student-session"/>}/></Route><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
+  return <Routes><Route path="/" element={<RoleSelect/>}/><Route path="/teacher" element={<AppLayout role="teacher"/>}><Route index element={<TeacherDashboardPage/>}/><Route path="classes" element={<ClassesPage/>}/><Route path="classes/:classId" element={<ClassDetailPage/>}/><Route path="assessments" element={<AssessmentsPage/>}/><Route path="assessments/new" element={<AssessmentFormPage/>}/><Route path="assessments/:assessmentId/edit" element={<AssessmentFormPage/>}/><Route path="assessments/:assessmentId" element={<AssessmentAttemptsPage/>}/><Route path="results" element={<AssessmentsPage/>}/></Route><Route path="/student" element={<AppLayout role="student"/>}><Route index element={<StudentDashboardPage/>}/><Route path="assessments" element={<StudentDashboardPage/>}/><Route path="assessments/:assessmentId" element={<StudentAssessmentPage/>}/><Route path="sessions/:sessionId" element={<StudentSessionPage/>}/></Route><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
 }

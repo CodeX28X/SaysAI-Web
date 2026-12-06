@@ -1,0 +1,1 @@
+export function formatDate(value:string|null) { if(!value)return 'No deadline'; const date=new Date(value); return Number.isNaN(date.valueOf())?'No deadline':new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric'}).format(date) }

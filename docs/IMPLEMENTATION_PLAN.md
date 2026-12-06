@@ -2,16 +2,18 @@
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M01 | Project foundation, docs, demo role shells, API health, automation | In progress |
-| M02 | Database, assessment management, teacher/student workflows | Not started; requires approval |
-| M03 | Browser audio recording, transcription, adaptive questions | Not started |
-| M04 | Rubric draft analysis and teacher review | Not started |
-| M05 | End-to-end validation, refinement, pitch preparation | Not started |
+| M01 | Foundation, docs, demo role shells, API health, automation | Complete |
+| M02 | Operational database, idempotent demo seed, teacher assessment management, student assessment/session start | Implemented; final browser verification in progress |
+| M03 | Browser audio recording, transcription, relevant bounded follow-ups | Not started; requires approval |
+| M04 | Evidence-backed draft rubric analysis and teacher review | Not started |
+| M05 | End-to-end validation, refinement, and pitch preparation | Not started |
 
-## M01 boundaries
+## M02 boundaries
 
-Deliver a runnable React/Vite frontend and FastAPI backend on localhost; reusable visual primitives; demo role selection and clearly marked teacher/student placeholders; health connectivity; reproducible setup/start/check scripts; data protection defaults; product and architecture documentation. No database models, real authentication, assessment CRUD, recording, provider calls, generated questions, or scoring are part of M01.
+The teacher can inspect classes/rosters, create/edit drafts in a single-page details/rubric/questions form, review, and publish. The student sees only published assigned work and can start/resume a saved session to view its first approved question. Schema migrations and idempotent seed are applied at startup.
 
-## M02 direction
+No audio recording, response submission, timer enforcement, transcription, follow-up generation, AI scoring, teacher score confirmation, or fake completed sessions exist. Published configurations are immutable; make a separate draft to change content. Demo identity switching is open and unsuitable for production.
 
-Implement the 16 operational entities and immutable published-assessment basis described in `DATABASE_PLAN.md`. Add fictional seeded demo users and server-side role/ownership checks. Build teacher assessment authoring and student assignment views. Preserve approval of AI-suggested initial questions as a teacher action.
+## M03 direction
+
+Add browser MediaRecorder with explicit consent/permission handling, protected original audio storage, validation and transcription service, immutable original transcript plus separate teacher correction, and a bounded follow-up orchestrator that respects objectives, approved assessment questions, previous response, and teacher-configured follow-up limits. Persist `StudentResponse` and append `SessionQuestion` records transactionally. Never fabricate a transcript when transcription fails.

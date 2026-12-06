@@ -12,6 +12,12 @@ The planned system structures one-on-one oral assessment through teacher-authore
 
 **AI processing (future milestone)** validates and preserves original audio; transcribes without overwriting the original transcript; may produce a relevant, clear, non-leading follow-up aligned to the prior response and teacher limits; and prepares evidence-backed rubric drafts for teacher review. Insufficient evidence or unclear audio does not imply a low score.
 
-## Demo data and limitations
+## M02 implementation and demo limits
 
-Use only fictional identities, sample assessments, and consenting adult voices. Real participant data is prohibited in this demonstration. Demo identities are not authentication. No Groq credential is needed for M01 and no live AI results are fabricated.
+The current local MVP seeds fictional teacher Mara Cruz and five fictional students across English 9 and Filipino 10 classes. A published English 9 sample and a Filipino 10 draft are included. The seed is additive and does not create completed attempts, transcripts, rubric scores, or results.
+
+Teachers can create and edit drafts, approve questions and analytic rubric descriptors, review the configuration, and publish. Publication locks the assessment configuration. Rubrics use an unweighted points-based total: the maximum assessment score is the sum of criterion maximum points, and future criterion scores must be bounded by those maxima. Student endpoints return only active-enrollment, published assignments and omit reference material and scoring descriptors.
+
+Students can read the instructions, start or resume an in-progress session, and view its first question. M02 does not capture audio, submit responses, transcribe speech, create follow-ups, score, submit, or finalize an attempt. These states and data boundaries are reserved for subsequent milestones.
+
+Demo role selection is an intentionally open, signed local session for presentation use, not production authentication. Use only fictional identities, sample assessments, and consenting adult voices. Real participant data is prohibited in this demonstration. No Groq credential is needed to start M02 and no live AI results are fabricated.
