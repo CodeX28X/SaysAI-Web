@@ -34,8 +34,12 @@ def database(tmp_path):
         engine.dispose()
 
 @pytest.fixture
-def client(database):
+def client(database, monkeypatch):
     _engine, factory, _path = database
+    # The oral orchestrator owns short-lived sessions across provider calls;
+    # point those sessions at the same isolated test database as API requests.
+    from app.services import oral_assessment
+    monkeypatch.setattr(oral_assessment, "SessionLocal", factory)
     def override_db():
         with factory() as db:
             yield db

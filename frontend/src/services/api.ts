@@ -1,4 +1,4 @@
-import type { Assessment, AssessmentDraft, AssessmentSession, AssessmentSummary, AttemptSummary, ClassDetail, ClassSummary, DemoIdentity, DemoRole, StudentAssignedAssessment, StudentDashboard, TeacherDashboard } from '../types/api'
+import type { Assessment, AssessmentDraft, AssessmentSession, AssessmentSummary, AttemptSummary, ClassDetail, ClassSummary, DemoIdentity, DemoRole, QuestionSuggestion, QuestionSuggestionRequest, ResponseWorkflow, StudentAssignedAssessment, StudentDashboard, TeacherDashboard } from '../types/api'
 
 export type HealthStatus = { name:string; version:string; status:string; environment?:string }
 
@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const response = await fetch(path, { ...init, headers, credentials: 'include' })
   if (response.status === 204) return undefined as T
   const payload = await response.json().catch(() => ({})) as { detail?: unknown }
@@ -48,8 +48,12 @@ export const api = {
   saveAssessment: (data:AssessmentDraft, id?:number) => request<Assessment>(id ? `/api/teacher/assessments/${id}` : '/api/teacher/assessments', {method:id?'PUT':'POST',body:JSON.stringify(data)}),
   publishAssessment: (id:number) => request<Assessment>(`/api/teacher/assessments/${id}/publish`, {method:'POST'}),
   attempts: (id:number) => request<AttemptSummary[]>(`/api/teacher/assessments/${id}/attempts`),
+  generateQuestion: (data:QuestionSuggestionRequest) => request<QuestionSuggestion>('/api/teacher/question-suggestions',{method:'POST',body:JSON.stringify(data)}),
   studentDashboard: () => request<StudentDashboard>('/api/student/dashboard'),
   studentAssessment: (id:number) => request<StudentAssignedAssessment>(`/api/student/assessments/${id}`),
   startSession: (id:number) => request<AssessmentSession>(`/api/student/assessments/${id}/sessions`, {method:'POST'}),
   session: (id:number) => request<AssessmentSession>(`/api/student/sessions/${id}`),
+  submitResponse: (sessionId:number, questionId:number, audio:Blob, duration:number) => { const body=new FormData();body.append('session_question_id',String(questionId));body.append('duration_seconds',String(duration));body.append('audio',audio,`response.${audio.type.includes('ogg')?'ogg':audio.type.includes('mp4')?'mp4':audio.type.includes('wav')?'wav':'webm'}`);return request<ResponseWorkflow>(`/api/student/sessions/${sessionId}/responses`,{method:'POST',body}) },
+  retryTranscription: (sessionId:number,responseId:number) => request<ResponseWorkflow>(`/api/student/sessions/${sessionId}/responses/${responseId}/retry-transcription`,{method:'POST'}),
+  retryQuestionProcessing: (sessionId:number) => request<ResponseWorkflow>(`/api/student/sessions/${sessionId}/retry-question-processing`,{method:'POST'}),
 }

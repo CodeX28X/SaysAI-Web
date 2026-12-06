@@ -3,7 +3,7 @@
 ## Product rules
 
 - Teachers author objectives, initial questions, plain-text reference material, and analytic rubric criteria.
-- M02 questions are teacher-authored; no AI generation is exposed. Future generated initial questions require teacher approval before publication.
+- AI-assisted initial questions are editable suggestions. Teachers explicitly add/approve them before publication.
 - Students receive one approved question at a time.
 - Keep original audio/transcripts distinct from teacher corrections; AI draft rubric suggestions separate from teacher-confirmed final scores.
 - No accent, grammar, emotion, dishonesty, cheating, AI-content detection, or behavioral/camera monitoring.
@@ -18,6 +18,14 @@
 - Teacher database dashboard, classes/rosters, assessment search and filters, single-page create/edit form, rubric descriptors, question reordering, review/publish, and actual session list.
 - Student assigned-assessment dashboard, instructions, persisted start/resume, and first question.
 
+## M03 delivered
+
+- Protected, generated-name local audio storage; signature validation; 15 MB and 180-second bounds; per-question response idempotency.
+- Browser microphone readiness, MediaRecorder format detection, recording preview/re-record, upload acknowledgement, transcript and question-processing retries.
+- Groq question suggestion, transcription and structured adaptive follow-up endpoints; server-enforced per-initial-question follow-up limit.
+- Original transcript and audio evidence preservation; recoverable processing failure state; truthful session submission after all configured initial questions are answered.
+- Secure teacher-owned audio retrieval and safe provider readiness endpoint.
+
 ## Database business rules
 
 - Drafts may be incomplete but require a teacher-owned class and title.
@@ -27,10 +35,14 @@
 - Active duplicate sessions are prevented by a partial unique index; repeated start returns the existing in-progress session.
 - Session states: `in_progress`, `submitted`, `awaiting_review`, `finalized`, and `processing_failed`. M02 only creates/retrieves `in_progress`; it does not submit an empty session.
 
+## M03 business rules
+
+Audio is stored before transcription. Provider failure does not erase audio or turn an answer into a low score. Duplicate accepted requests do not replace the original response. Follow-up generation is bounded by server-side assessment configuration, and only one next prompt can be generated for a response. `submitted` is awaiting later analysis/review, never a final grade.
+
 ## Validation
 
-Run `.scripts\check.ps1`. Backend tests use a new temporary database per test and cover migration from empty, foreign keys, idempotent seed, class ownership, role boundaries, draft/publish validation, published immutability, assigned-only student access, session resume and isolation, and persistence across engine reopen.
+Run `scripts\check.ps1`. Backend tests use a new temporary database per test and cover migration from empty, foreign keys, idempotent seed, class ownership, role boundaries, draft/publish validation, published immutability, assigned-only student access, session resume/isolation, audio validation, transcription and bounded follow-up recovery. External provider calls are mocked in automated tests; live provider smoke checks are reported separately.
 
 ## Deferred
 
-Audio, transcription, AI follow-ups, analysis, score review/finalization, class administration, enrollment management, assessment duplication, and production identity/authentication are not M02 functionality. The four research entities remain deferred.
+Rubric analysis, evidence extraction, transcript correction UI, score review/finalization, class administration, enrollment management, assessment duplication, and production identity/authentication remain deferred. The four research entities remain deferred.

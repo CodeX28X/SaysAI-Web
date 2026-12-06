@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.demo_session import Principal, require_student
 from app.db.database import get_db
 from app.db.models import Assessment, AssessmentSession, ClassSection, Enrollment, SessionQuestion, StudentProfile, TeacherProfile, User
-from app.schemas.assessments import SessionQuestionRead, SessionRead, StudentAssignedAssessment, StudentDashboard
+from app.schemas.assessments import StudentAssignedAssessment, StudentDashboard
+from app.schemas.oral import SessionRead
 from app.services.assessments import create_session, current_student_session, student_can_access
+from app.services.oral_assessment import session_read as oral_session_read
 
 router = APIRouter(prefix="/student", tags=["student"])
 
@@ -57,10 +59,7 @@ def start_or_resume(assessment_id: int, response: Response, principal: Principal
 
 
 def session_read(db: Session, session: AssessmentSession) -> SessionRead:
-    item = db.scalar(select(Assessment).where(Assessment.id == session.assessment_id).options(selectinload(Assessment.class_section), selectinload(Assessment.questions)))
-    student = db.scalar(select(StudentProfile).where(StudentProfile.id == session.student_id).options(selectinload(StudentProfile.user)))
-    first_question = db.scalar(select(SessionQuestion).where(SessionQuestion.session_id == session.id).order_by(SessionQuestion.sequence).limit(1))
-    return SessionRead(id=session.id, assessment_id=item.id, assessment_title=item.title, class_name=item.class_section.name, student_name=student.user.display_name, status=session.status, started_at=session.started_at, current_question=SessionQuestionRead(id=first_question.id, sequence=first_question.sequence, question_text=first_question.question_text, question_type=first_question.question_type) if first_question else None, question_count=len(session.questions), response_workflow_ready=False)
+    return oral_session_read(db, session)
 
 @router.get("/sessions/{session_id}", response_model=SessionRead)
 def get_session(session_id: int, principal: Principal = Depends(require_student), db: Session = Depends(get_db)):

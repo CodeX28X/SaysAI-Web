@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.demo import router as demo_router
 from app.api.health import router as health_router
+from app.api.oral import router as oral_router
 from app.api.student import router as student_router
 from app.api.teacher import router as teacher_router
 
@@ -12,3 +13,4 @@ app.include_router(health_router, prefix="/api")
 app.include_router(demo_router, prefix="/api")
 app.include_router(teacher_router, prefix="/api")
 app.include_router(student_router, prefix="/api")
+app.include_router(oral_router, prefix="/api")

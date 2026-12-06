@@ -124,7 +124,7 @@ def student_can_access(db: Session, student_id: int, assessment: Assessment) -> 
 
 
 def current_student_session(db: Session, assessment_id: int, student_id: int) -> AssessmentSession | None:
-    return db.scalar(select(AssessmentSession).where(AssessmentSession.assessment_id == assessment_id, AssessmentSession.student_id == student_id, AssessmentSession.status == "in_progress").order_by(AssessmentSession.started_at.desc()))
+    return db.scalar(select(AssessmentSession).where(AssessmentSession.assessment_id == assessment_id, AssessmentSession.student_id == student_id, AssessmentSession.status.in_(["in_progress", "processing_failed"])).order_by(AssessmentSession.started_at.desc()))
 
 
 def create_session(db: Session, assessment: Assessment, student: StudentProfile) -> tuple[AssessmentSession, bool]:

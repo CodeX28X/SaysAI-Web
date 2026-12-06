@@ -175,7 +175,7 @@ class AssessmentSession(Base):
         CheckConstraint("status IN ('in_progress', 'submitted', 'awaiting_review', 'finalized', 'processing_failed')", name="status_valid"),
         Index("ix_sessions_assessment_status", "assessment_id", "status"),
         Index("ix_sessions_student_status", "student_id", "status"),
-        Index("uq_sessions_one_active_student_assessment", "assessment_id", "student_id", unique=True, sqlite_where=text("status = 'in_progress'")),
+        Index("uq_sessions_one_active_student_assessment", "assessment_id", "student_id", unique=True, sqlite_where=text("status IN ('in_progress', 'processing_failed')")),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     assessment_id: Mapped[int] = mapped_column(ForeignKey("assessments.id", ondelete="RESTRICT"), index=True)
@@ -197,6 +197,7 @@ class SessionQuestion(Base):
     __tablename__ = "session_questions"
     __table_args__ = (
         UniqueConstraint("session_id", "sequence", name="uq_session_questions_session_sequence"),
+        Index("uq_session_questions_generation_key", "generation_key", unique=True),
         CheckConstraint("sequence >= 1", name="sequence_positive"),
         CheckConstraint("question_type IN ('initial', 'follow_up')", name="question_type_valid"),
     )
@@ -207,10 +208,14 @@ class SessionQuestion(Base):
     sequence: Mapped[int] = mapped_column(Integer)
     question_text: Mapped[str] = mapped_column(Text)
     question_type: Mapped[str] = mapped_column(String(20), default="initial", server_default="initial")
+    generation_key: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    generation_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    generation_rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.current_timestamp())
     session: Mapped[AssessmentSession] = relationship(back_populates="questions")
     source_question: Mapped[AssessmentQuestion | None] = relationship(back_populates="session_questions", foreign_keys=[source_question_id])
     parent_question: Mapped["SessionQuestion | None"] = relationship(remote_side="SessionQuestion.id")
+    response: Mapped["StudentResponse | None"] = relationship(back_populates="session_question", foreign_keys="StudentResponse.session_question_id", uselist=False)
 
 
 class StudentResponse(Base):
@@ -218,18 +223,31 @@ class StudentResponse(Base):
     __table_args__ = (
         CheckConstraint("duration_seconds IS NULL OR duration_seconds >= 0", name="duration_nonnegative"),
         CheckConstraint("transcription_status IN ('not_started', 'processing', 'complete', 'failed')", name="transcription_status_valid"),
+        CheckConstraint("advancement_status IN ('not_started', 'processing', 'complete', 'failed')", name="advancement_status_valid"),
+        CheckConstraint("audio_size_bytes IS NULL OR audio_size_bytes BETWEEN 1 AND 15000000", name="audio_size_bounded"),
+        UniqueConstraint("session_question_id", name="uq_student_responses_session_question"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("assessment_sessions.id", ondelete="CASCADE"), index=True)
     session_question_id: Mapped[int] = mapped_column(ForeignKey("session_questions.id", ondelete="RESTRICT"), index=True)
     audio_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    audio_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    audio_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     transcript_original: Mapped[str | None] = mapped_column(Text, nullable=True)
     transcript_teacher_corrected: Mapped[str | None] = mapped_column(Text, nullable=True)
     transcription_status: Mapped[str] = mapped_column(String(24), default="not_started", server_default="not_started")
+    transcription_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    transcription_language: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    transcription_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    transcription_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    advancement_status: Mapped[str] = mapped_column(String(24), default="not_started", server_default="not_started")
+    advancement_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    advancement_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.current_timestamp())
     session: Mapped[AssessmentSession] = relationship(back_populates="responses")
-    session_question: Mapped[SessionQuestion] = relationship()
+    session_question: Mapped[SessionQuestion] = relationship(back_populates="response", foreign_keys=[session_question_id])
 
 
 class AIEvaluation(Base):

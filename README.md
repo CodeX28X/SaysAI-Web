@@ -1,8 +1,8 @@
 # SaysAI Web MVP
 
-SaysAI is a teacher-guided oral assessment system for secondary language classes. The M02 vertical slice lets a fictional demo teacher configure/publish an assessment for an enrolled class, then lets an enrolled demo student read its instructions, start a persisted session, and see the first approved question.
+SaysAI is a teacher-guided oral assessment system for secondary language classes. The local MVP lets a fictional demo teacher configure and publish an assessment, then lets an enrolled student record spoken responses, receive live transcription and bounded adaptive questions, and submit a persisted session for later teacher review.
 
-> **Local demo only.** Role selection is intentionally open for a localhost presentation and is not production authentication. Use fictional identities and sample materials only. M02 does not record audio, transcribe speech, generate follow-up questions, score responses, or finalize grades.
+> **Local demo only.** Role selection is intentionally open for a localhost presentation and is not production authentication. Use fictional identities and sample materials only. Microphone, audio storage, and Groq processing are implemented in M03. M04 rubric analysis and teacher finalization are not implemented; no AI result is a final grade.
 
 ## Start locally
 
@@ -15,7 +15,7 @@ cd C:\Development\WebProjects\SaysAI-Web-MVP
 
 Startup checks that ports 5173 and 8000 are available, applies pending Alembic migrations, idempotently adds missing fictional demo records, then starts Vite and FastAPI on `127.0.0.1`. It never terminates unrelated processes. Open `http://127.0.0.1:5173`.
 
-For a new checkout only, install from the lockfiles once with `.scriptssetup.ps1`. Do not run `npm ci` while Vite is running because Windows can lock its native dependency.
+For a new checkout only, install from the lockfiles once with `.\scripts\setup.ps1`. Do not run `npm ci` while Vite is running because Windows can lock its native dependency.
 
 ## Database and demo seed
 
@@ -42,6 +42,12 @@ Seeded classes: English 9 · Sampaguita and Filipino 10 · Mahogany. The publish
 - `POST /api/teacher/assessments/{assessment_id}/publish`, `GET /api/teacher/assessments/{assessment_id}/attempts`
 - `GET /api/student/dashboard`, `GET /api/student/assessments/{assessment_id}`
 - `POST /api/student/assessments/{assessment_id}/sessions`, `GET /api/student/sessions/{session_id}`
+- `POST /api/teacher/question-suggestions` (editable AI suggestion for teacher approval)
+- `POST /api/student/sessions/{session_id}/responses` (multipart audio upload and processing)
+- `POST /api/student/sessions/{session_id}/responses/{response_id}/retry-transcription`
+- `POST /api/student/sessions/{session_id}/retry-question-processing`
+- `GET /api/teacher/responses/{response_id}/audio` (teacher-owned session access only)
+- `GET /api/health/providers` (safe readiness status and configured model IDs; no credentials)
 
 Teacher ownership, student enrollment, assessment publication, session ownership, and role checks run on the backend. Student responses omit rubrics and reference materials. Published assessment configuration is immutable in API rules and SQLite triggers.
 
@@ -51,7 +57,19 @@ Teacher dashboard, class rosters, draft creation/editing, questions, plain-text 
 
 Rubric maximums use straightforward additive points: total maximum points are the sum of each criterion’s maximum. Every published criterion needs explicit descriptors at zero and maximum points. No weights are used. Students see learning objectives and teacher instructions; they do not receive rubric descriptors or reference material.
 
-M02 creates and retrieves sessions only. The session remains `in_progress`; there is no response submission, timer enforcement, audio capture, transcription, evaluation, or teacher finalization. The schema reserves distinct fields/tables for original and corrected transcripts, AI recommendations, teacher scores, and review. Published assessment duplication is deferred; create a new draft when content changes are needed.
+## M03 live oral workflow
+
+The browser requests microphone access only after the student's action. MediaRecorder chooses a supported browser format, shows a local preview, and keeps the audio in the page until the server acknowledges storage. Uploads are capped at 15 MB and three minutes. Accepted audio uses generated identifiers under `backend/storage/recordings`, outside the frontend and Git. The server checks audio signatures and WAV duration, persists audio before calling Groq, and never trusts the submitted filename or MIME type.
+
+The current session question is the only response accepted. Original transcript and recording metadata remain on `student_responses`; a separate response field is reserved for future teacher corrections. Groq transcription uses `whisper-large-v3-turbo` without forcing a language, so automatic detection can handle code switching. Adaptive decisions use the configured chat model and may create one follow-up at a time. The server enforces the teacher's follow-up cap, question order, and completion. A submitted session awaits future M04 analysis and is never marked finalized.
+
+Provider configuration is optional for startup; live AI features report a clear unavailable state without a key. Set `GROQ_API_KEY`, `GROQ_CHAT_MODEL`, and `GROQ_STT_MODEL` in ignored `backend/.env`. The currently documented defaults are `openai/gpt-oss-120b` and `whisper-large-v3-turbo`. No provider credential is sent to the browser. Failed transcription preserves audio for retry; failed follow-up generation preserves the transcript for question-processing retry.
+
+## M02 rubric rules
+
+Rubric maximums use straightforward additive points: total maximum points are the sum of each criterion’s maximum. Every published criterion needs explicit descriptors at zero and maximum points. No weights are used. Students see learning objectives and teacher instructions; they do not receive rubric descriptors or reference material.
+
+M03 does not score responses, correct transcripts, or finalize results. Published assessment duplication is deferred; create a new draft when content changes are needed.
 
 ## Verify
 
@@ -67,4 +85,4 @@ Original supplied images in `docs/design-references/` informed the mint canvas, 
 
 ## Next milestone
 
-M03 adds audio recording, transcription, and adaptive questioning after approval. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+M04 adds rubric-based draft analysis and teacher review after approval. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).

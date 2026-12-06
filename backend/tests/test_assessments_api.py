@@ -79,7 +79,8 @@ def test_student_sees_only_published_assigned_assessments_and_starts_once(client
     refreshed = client.get(f"/api/student/sessions/{data['id']}")
     assert refreshed.status_code == 200
     assert refreshed.json()["current_question"]["id"] == data["current_question"]["id"]
-    assert refreshed.json()["response_workflow_ready"] is False
+    assert refreshed.json()["current_response"] is None
+    assert refreshed.json()["total_initial_questions"] == 2
     assert client.get("/api/student/assessments/2").status_code == 404
 
 def test_student_cannot_access_another_students_session(client):

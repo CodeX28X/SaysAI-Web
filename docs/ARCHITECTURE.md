@@ -28,9 +28,13 @@ Ownership is derived through `ClassSection.teacher_id`; student access derives t
 5. Start checks deadline and enrollment, resumes an existing active session or transactionally creates a session plus sequence-1 snapshot from the approved first question.
 6. Session GET verifies student ownership and returns only the current presented question and status.
 
-## Session and AI boundaries for later milestones
+## M03 oral processing
 
-`AssessmentSession` already represents `in_progress`, `submitted`, `awaiting_review`, `finalized`, and `processing_failed`. M02 exposes no submit transition. `SessionQuestion` stores ordered snapshots, source question IDs, and parent IDs for future follow-ups. `StudentResponse` reserves protected audio path, original transcript, teacher-corrected transcript, duration, and transcription status. `AIEvaluation` and `RubricScore` store draft recommendations/evidence separately from teacher-confirmed points; `TeacherReview` stores a future explicit teacher decision. There are no empty provider abstractions yet; M03 should add focused storage/transcription/follow-up services at the point of use.
+`AssessmentSession` uses `in_progress`, recoverable `processing_failed`, and `submitted`; review states remain reserved for M04. Audio is signature-checked, size/duration-limited, saved atomically under ignored `backend/storage/recordings` with a generated basename, and retrieved only through the teacher-owned response route. It is never statically exposed.
+
+The oral service persists each response before provider requests. It claims transcription and advancement in short transactions, performs Groq requests outside transactions, preserves original audio and transcript, and uses a unique response generation key to prevent duplicate questions on retries. Transcription and follow-up failures preserve accepted evidence for retry. The browser chooses a supported MediaRecorder MIME type and retains its local preview until server acknowledgement.
+
+The Groq provider service handles backend-only credentials, bounded retries/timeouts, question suggestions, transcription, and structured follow-up decisions. The readiness endpoint exposes only safe key-configured/model-availability data. M04 can use `transcript_original`, keep corrections in `transcript_teacher_corrected`, and store draft rubric scores separately from teacher decisions.
 
 ## M02 interface references
 

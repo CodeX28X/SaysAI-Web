@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 class QuestionInput(BaseModel):
     question_text: str = Field(min_length=1, max_length=2000)
     objective_reference: str | None = Field(default=None, max_length=500)
-    source: Literal["teacher"] = "teacher"
+    source: Literal["teacher", "ai_approved"] = "teacher"
 
     @field_validator("question_text")
     @classmethod

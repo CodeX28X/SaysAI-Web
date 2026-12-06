@@ -1,4 +1,4 @@
-# Operational database plan — implemented in M02
+# Operational database plan — implemented in M02 and extended in M03
 
 ## Entities
 
@@ -45,3 +45,9 @@ The separate `AssessmentQuestion` and `SessionQuestion` records preserve the dif
 ## Deferred research entities
 
 `ReferenceTranscript`, `FollowUpQuestionRating`, `EvaluatorAssessmentScore`, and `EvaluatorCriterionScore` remain out of the operational MVP schema.
+
+## M03 schema extension
+
+Migration `f70ab81c4d20` adds question generation key/model/rationale; audio MIME type, bounded byte size, SHA-256; transcription model, language, error and claim timestamp; and question-advancement state/error/claim timestamp. Unique constraints allow one response per presented question and one generated next question per response. The active-session index includes recoverable `processing_failed` sessions. Existing rows are preserved.
+
+Audio files are protected local files under `backend/storage/recordings`; SQLite stores only generated identifiers and metadata. The migration does not add research entities. Successful completion moves to `submitted`; it never moves directly to `finalized`.

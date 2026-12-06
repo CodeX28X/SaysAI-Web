@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_chat_model: str = "openai/gpt-oss-120b"
     groq_stt_model: str = "whisper-large-v3-turbo"
+    groq_timeout_seconds: float = 20.0
+    audio_storage_dir: str = str(BACKEND_ROOT / "storage" / "recordings")
+    max_audio_upload_bytes: int = 15_000_000
+    max_recording_seconds: int = 180
 
 
 @lru_cache
