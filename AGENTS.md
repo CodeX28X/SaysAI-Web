@@ -1,6 +1,6 @@
 # SaysAI project instructions
 
-- M03 is the current authorized milestone. Complete and verify its scope before proposing later work; do not begin M04 without explicit user approval.
+- M04 is the current authorized milestone. Complete and verify its scope before proposing later work; do not begin M05 without explicit user approval.
 - Preserve product principles in `docs/PRODUCT_CONTEXT.md` and implementation requirements in `docs/REQUIREMENTS.md`.
 - Keep services bound to localhost. Never commit credentials, real participant data, local databases, audio, or private assessment materials.
 - `.env.example` is safe to commit; real values belong only in ignored `.env` files.

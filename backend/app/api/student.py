@@ -9,8 +9,10 @@ from app.db.database import get_db
 from app.db.models import Assessment, AssessmentSession, ClassSection, Enrollment, SessionQuestion, StudentProfile, TeacherProfile, User
 from app.schemas.assessments import StudentAssignedAssessment, StudentDashboard
 from app.schemas.oral import SessionRead
+from app.schemas.review import StudentFinalResult
 from app.services.assessments import create_session, current_student_session, student_can_access
 from app.services.oral_assessment import session_read as oral_session_read
+from app.services.review import ReviewServiceError, student_final_result
 
 router = APIRouter(prefix="/student", tags=["student"])
 
@@ -25,6 +27,8 @@ def assigned_assessment(db: Session, student: StudentProfile, assessment_id: int
 def student_assessment_read(db: Session, item: Assessment, student: StudentProfile) -> StudentAssignedAssessment:
     section = item.class_section
     session = current_student_session(db, item.id, student.id)
+    if session is None:
+        session = db.scalar(select(AssessmentSession).where(AssessmentSession.assessment_id == item.id, AssessmentSession.student_id == student.id).order_by(AssessmentSession.started_at.desc()).limit(1))
     status = session.status if session else ("closed" if item.deadline and item.deadline <= datetime.now(timezone.utc) else "available")
     return StudentAssignedAssessment(id=item.id, title=item.title, topic=item.topic, class_name=section.name, subject_name=section.subject.name, grade_level=section.grade_level, teacher_name=section.teacher.user.display_name, instructions=item.student_instructions, description=item.description, learning_objectives=item.learning_objectives, language=item.language, time_limit_minutes=item.time_limit_minutes, deadline=item.deadline, question_count=len(item.questions), status=status, session_id=session.id if session else None)
 
@@ -70,3 +74,11 @@ def get_session(session_id: int, principal: Principal = Depends(require_student)
     if item is None or not student_can_access(db, principal.student.id, item):
         raise HTTPException(status_code=404, detail="Assessment session not found.")
     return session_read(db, session)
+
+
+@router.get("/sessions/{session_id}/result", response_model=StudentFinalResult)
+def get_session_result(session_id: int, principal: Principal = Depends(require_student), db: Session = Depends(get_db)):
+    try:
+        return student_final_result(db, principal.student.id, session_id)
+    except ReviewServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc

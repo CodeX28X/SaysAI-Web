@@ -39,10 +39,21 @@
 
 Audio is stored before transcription. Provider failure does not erase audio or turn an answer into a low score. Duplicate accepted requests do not replace the original response. Follow-up generation is bounded by server-side assessment configuration, and only one next prompt can be generated for a response. `submitted` is awaiting later analysis/review, never a final grade.
 
+## M04 delivered
+
+- Teacher review queue and protected per-session details for submitted, awaiting-review, or finalized sessions.
+- Groq `openai/gpt-oss-120b` strict JSON Schema evaluation using teacher-approved criteria and original transcript evidence only.
+- Server validation of the exact criterion set, bounded points, response ownership, exact transcript excerpts, and insufficient evidence. Totals are server-calculated; missing evidence leaves the AI total unavailable, not zero.
+- Persisted processing/draft/failed evaluation attempts, model metadata, bounded semantic retry, and analysis retry without overwriting previous evidence.
+- Separate teacher transcript corrections, per-criterion teacher score/feedback, final teacher review, and finalized student result access.
+- Explicit teacher finalization required; finalized score/review updates are locked and AI results are never represented as final.
+- Dashboard and assessment attempt review data use real statuses; audio playback is behind teacher ownership checks.
+- Alembic additions: `d6e40a9f01b7` and `e391b4f7026c`.
+
 ## Validation
 
-Run `scripts\check.ps1`. Backend tests use a new temporary database per test and cover migration from empty, foreign keys, idempotent seed, class ownership, role boundaries, draft/publish validation, published immutability, assigned-only student access, session resume/isolation, audio validation, transcription and bounded follow-up recovery. External provider calls are mocked in automated tests; live provider smoke checks are reported separately.
+Run `scripts\check.ps1`. Backend tests use a new temporary database per test and cover migration from empty, foreign keys, idempotent seed, class ownership, role boundaries, draft/publish validation, published immutability, assigned-only student access, session resume/isolation, audio validation, transcription and bounded follow-up recovery, AI evidence validation, failure retry, teacher/student score separation, explicit finalization, and student result permissions. External provider calls are mocked in automated tests; live provider checks are reported separately. The M04 live synthetic session used Groq and was explicitly teacher-reviewed; see `PROGRESS.md`.
 
 ## Deferred
 
-Rubric analysis, evidence extraction, transcript correction UI, score review/finalization, class administration, enrollment management, assessment duplication, and production identity/authentication remain deferred. The four research entities remain deferred.
+Class administration, enrollment management, assessment duplication, production identity/authentication, production deployment, and the four research entities remain deferred. M05 end-to-end refinement and pitch preparation have not started.

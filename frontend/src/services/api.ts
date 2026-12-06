@@ -1,4 +1,4 @@
-import type { Assessment, AssessmentDraft, AssessmentSession, AssessmentSummary, AttemptSummary, ClassDetail, ClassSummary, DemoIdentity, DemoRole, QuestionSuggestion, QuestionSuggestionRequest, ResponseWorkflow, StudentAssignedAssessment, StudentDashboard, TeacherDashboard } from '../types/api'
+import type { Assessment, AssessmentDraft, AssessmentSession, AssessmentSummary, AttemptSummary, ClassDetail, ClassSummary, CriterionTeacherDecision, DemoIdentity, DemoRole, QuestionSuggestion, QuestionSuggestionRequest, ResponseWorkflow, ReviewDetail, ReviewSessionSummary, StudentAssignedAssessment, StudentDashboard, StudentFinalResult, TeacherDashboard } from '../types/api'
 
 export type HealthStatus = { name:string; version:string; status:string; environment?:string }
 
@@ -56,4 +56,11 @@ export const api = {
   submitResponse: (sessionId:number, questionId:number, audio:Blob, duration:number) => { const body=new FormData();body.append('session_question_id',String(questionId));body.append('duration_seconds',String(duration));body.append('audio',audio,`response.${audio.type.includes('ogg')?'ogg':audio.type.includes('mp4')?'mp4':audio.type.includes('wav')?'wav':'webm'}`);return request<ResponseWorkflow>(`/api/student/sessions/${sessionId}/responses`,{method:'POST',body}) },
   retryTranscription: (sessionId:number,responseId:number) => request<ResponseWorkflow>(`/api/student/sessions/${sessionId}/responses/${responseId}/retry-transcription`,{method:'POST'}),
   retryQuestionProcessing: (sessionId:number) => request<ResponseWorkflow>(`/api/student/sessions/${sessionId}/retry-question-processing`,{method:'POST'}),
+  reviewSessions: () => request<ReviewSessionSummary[]>('/api/teacher/reviews'),
+  reviewSession: (id:number) => request<ReviewDetail>(`/api/teacher/sessions/${id}/review`),
+  evaluateSession: (id:number) => request<ReviewDetail>(`/api/teacher/sessions/${id}/evaluation`,{method:'POST'}),
+  correctTranscript: (sessionId:number,responseId:number,transcript:string) => request<ReviewDetail>(`/api/teacher/sessions/${sessionId}/responses/${responseId}/transcript`,{method:'PUT',body:JSON.stringify({transcript})}),
+  saveReview: (id:number,feedback:string,criteria:CriterionTeacherDecision[]) => request<ReviewDetail>(`/api/teacher/sessions/${id}/review`,{method:'PUT',body:JSON.stringify({feedback,criteria})}),
+  finalizeReview: (id:number,feedback:string,criteria:CriterionTeacherDecision[]) => request<ReviewDetail>(`/api/teacher/sessions/${id}/finalize`,{method:'POST',body:JSON.stringify({feedback,criteria})}),
+  studentResult: (id:number) => request<StudentFinalResult>(`/api/student/sessions/${id}/result`),
 }

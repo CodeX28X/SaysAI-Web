@@ -2,7 +2,7 @@
 
 SaysAI is a teacher-guided oral assessment system for secondary language classes. The local MVP lets a fictional demo teacher configure and publish an assessment, then lets an enrolled student record spoken responses, receive live transcription and bounded adaptive questions, and submit a persisted session for later teacher review.
 
-> **Local demo only.** Role selection is intentionally open for a localhost presentation and is not production authentication. Use fictional identities and sample materials only. Microphone, audio storage, and Groq processing are implemented in M03. M04 rubric analysis and teacher finalization are not implemented; no AI result is a final grade.
+> **Local demo only.** Role selection is intentionally open for a localhost presentation and is not production authentication. Use fictional identities and sample materials only. M04 provides evidence-backed AI draft analysis and explicit teacher review. AI recommendations are never final grades.
 
 ## Start locally
 
@@ -47,6 +47,11 @@ Seeded classes: English 9 · Sampaguita and Filipino 10 · Mahogany. The publish
 - `POST /api/student/sessions/{session_id}/responses/{response_id}/retry-transcription`
 - `POST /api/student/sessions/{session_id}/retry-question-processing`
 - `GET /api/teacher/responses/{response_id}/audio` (teacher-owned session access only)
+- `GET /api/teacher/reviews`, `GET /api/teacher/sessions/{session_id}/review`
+- `POST /api/teacher/sessions/{session_id}/evaluation` (live Groq rubric draft)
+- `PUT /api/teacher/sessions/{session_id}/responses/{response_id}/transcript` (separate teacher correction)
+- `PUT /api/teacher/sessions/{session_id}/review`, `POST /api/teacher/sessions/{session_id}/finalize`
+- `GET /api/student/sessions/{session_id}/result` (finalized results only)
 - `GET /api/health/providers` (safe readiness status and configured model IDs; no credentials)
 
 Teacher ownership, student enrollment, assessment publication, session ownership, and role checks run on the backend. Student responses omit rubrics and reference materials. Published assessment configuration is immutable in API rules and SQLite triggers.
@@ -61,7 +66,7 @@ Rubric maximums use straightforward additive points: total maximum points are th
 
 The browser requests microphone access only after the student's action. MediaRecorder chooses a supported browser format, shows a local preview, and keeps the audio in the page until the server acknowledges storage. Uploads are capped at 15 MB and three minutes. Accepted audio uses generated identifiers under `backend/storage/recordings`, outside the frontend and Git. The server checks audio signatures and WAV duration, persists audio before calling Groq, and never trusts the submitted filename or MIME type.
 
-The current session question is the only response accepted. Original transcript and recording metadata remain on `student_responses`; a separate response field is reserved for future teacher corrections. Groq transcription uses `whisper-large-v3-turbo` without forcing a language, so automatic detection can handle code switching. Adaptive decisions use the configured chat model and may create one follow-up at a time. The server enforces the teacher's follow-up cap, question order, and completion. A submitted session awaits future M04 analysis and is never marked finalized.
+The current session question is the only response accepted. Original transcript and recording metadata remain on `student_responses`; teacher corrections are separate. Groq transcription uses `whisper-large-v3-turbo` without forcing a language. Adaptive decisions use the configured chat model and may create one follow-up at a time. The server enforces the teacher's follow-up cap, question order, and completion. A submitted session awaits analysis and is never marked finalized automatically.
 
 Provider configuration is optional for startup; live AI features report a clear unavailable state without a key. Set `GROQ_API_KEY`, `GROQ_CHAT_MODEL`, and `GROQ_STT_MODEL` in ignored `backend/.env`. The currently documented defaults are `openai/gpt-oss-120b` and `whisper-large-v3-turbo`. No provider credential is sent to the browser. Failed transcription preserves audio for retry; failed follow-up generation preserves the transcript for question-processing retry.
 
@@ -69,7 +74,15 @@ Provider configuration is optional for startup; live AI features report a clear 
 
 Rubric maximums use straightforward additive points: total maximum points are the sum of each criterion’s maximum. Every published criterion needs explicit descriptors at zero and maximum points. No weights are used. Students see learning objectives and teacher instructions; they do not receive rubric descriptors or reference material.
 
-M03 does not score responses, correct transcripts, or finalize results. Published assessment duplication is deferred; create a new draft when content changes are needed.
+Published assessment duplication is deferred; create a new draft when content changes are needed.
+
+## M04 AI analysis and teacher review
+
+After a submitted session has complete transcripts, the teacher can request Groq analysis. The backend uses `openai/gpt-oss-120b` strict JSON Schema output and validates that exactly the approved criteria are present, score bounds are respected, and each cited excerpt appears in the cited original transcript. The server calculates totals. If any criterion lacks clear evidence, its AI score and overall AI total remain null; the teacher must make an explicit decision. Failed or malformed provider responses remain visible as failed attempts and can be retried without changing original audio/transcripts.
+
+AI draft fields are immutable. Teacher-confirmed criterion scores, per-criterion feedback, corrected transcripts, and the final `TeacherReview` are separate. Finalization requires an explicit teacher score for every criterion and locks the result. Students can retrieve a score and feedback only after finalization. Rubric points remain additive: overall maximum equals the sum of criterion maximums; no weights are applied.
+
+M04 migrations: `d6e40a9f01b7` adds evaluation attempts, evidence links, draft feedback and correction timestamps. `e391b4f7026c` preserves bounded-score triggers after SQLite's table rebuild. From `backend/`, run `.\.venv\Scripts\python.exe -m alembic upgrade head`; from the repository root, run `.\scripts\start-dev.ps1`. The database remains `backend/data/saysai.db`; audio remains protected under `backend/storage/recordings`.
 
 ## Verify
 
@@ -81,8 +94,8 @@ This runs TypeScript validation, Oxlint, a production build, and backend tests u
 
 ## Design references
 
-Original supplied images in `docs/design-references/` informed the mint canvas, warm ivory sidebar, green active navigation, summary cards, and single-page assessment form. Illustrative counts, example scores, behavioral flags, and nonfunctional notification/settings controls were excluded. The result-review screens remain deferred until M04.
+Original supplied images in `docs/design-references/` informed the mint canvas, warm ivory sidebar, green active navigation, summary cards, single-page assessment form, and M04 details, rubric, and conversation review tabs. Illustrative counts and scores are not used as operational data. Behavioral flags and nonfunctional notification/settings controls were excluded.
 
 ## Next milestone
 
-M04 adds rubric-based draft analysis and teacher review after approval. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+M05 covers broader end-to-end validation, refinement, and pitch preparation after approval. See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).

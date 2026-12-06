@@ -4,8 +4,8 @@
 |---|---|---|
 | M01 | Foundation, docs, demo role shells, API health, automation | Complete |
 | M02 | Operational database, idempotent demo seed, teacher assessment management, student assessment/session start | Complete |
-| M03 | Browser audio recording, transcription, relevant bounded follow-ups | Implemented; verification in progress |
-| M04 | Evidence-backed draft rubric analysis and teacher review | Not started |
+| M03 | Browser audio recording, transcription, relevant bounded follow-ups | Implemented; PARTIAL verification (physical microphone journey remains unverified) |
+| M04 | Evidence-backed draft rubric analysis and teacher review | Implemented; PARTIAL verification (see `PROGRESS.md`) |
 | M05 | End-to-end validation, refinement, and pitch preparation | Not started |
 
 ## M02 boundaries
@@ -17,3 +17,7 @@ Published configurations are immutable; make a separate draft to change content.
 ## M03 direction
 
 Implemented browser MediaRecorder with explicit permission handling, protected original audio, validation, Groq transcription, distinct original transcript, bounded follow-up orchestration, response persistence, provider retries, and assessment submission. Live provider checks use synthetic content only. Physical microphone and full live browser flow must be marked separately based on actual verification. Never fabricate a transcript when transcription fails.
+
+## M04 direction and boundaries
+
+Groq rubric analysis is a draft recommendation tied to the published rubric and original transcript evidence. The backend validates the complete criterion set, score bounds and verbatim excerpts, and calculates additive totals. Missing evidence has a null AI score/total. Teachers can preserve a corrected transcript separately, enter criterion scores/feedback, and finalize explicitly. Final scores are immutable after finalization and appear to a student only through their own session result route. No M05 work is included.

@@ -165,6 +165,8 @@ class TeacherDashboard(BaseModel):
     student_count: int
     total_submissions: int
     pending_review: int
+    pending_analysis: int = 0
+    finalized_assessments: int = 0
     published_assessments: int
     recent_assessments: list[AssessmentSummary]
 
@@ -174,6 +176,9 @@ class AttemptSummary(BaseModel):
     grade_level: int
     status: str
     started_at: datetime
+    evaluation_status: str | None = None
+    final_score: int | None = None
+    total_points: int | None = None
 
 class StudentAssignedAssessment(BaseModel):
     id: int

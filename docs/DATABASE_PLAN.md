@@ -15,15 +15,15 @@
 11. `SessionQuestion` — ordered question snapshot, type, source initial question, optional parent.
 12. `StudentResponse` — future original audio path, original/corrected transcripts, transcription status and duration.
 13. `RubricCriterion` — ordered criterion, description, maximum points, JSON scoring descriptors.
-14. `AIEvaluation` — future draft-only score, total, status and explanation.
-15. `RubricScore` — future AI recommended points/evidence and distinct optional teacher-confirmed points.
-16. `TeacherReview` — future explicit confirm/adjust decision, final score, feedback and reviewer.
+14. `AIEvaluation` — processing/draft/failed attempt, model, explanation, strengths, improvement areas, score availability, attempt number, and transcript version.
+15. `RubricScore` — per-criterion AI draft points/explanation/transcript evidence/response link, insufficient-evidence state, and distinct teacher-confirmed points and feedback.
+16. `TeacherReview` — immutable explicit confirm/adjust decision, final score, feedback, reviewer and timestamp.
 
 Foreign keys, delete policies, status/grade/score checks, indexes, enrollment/question uniqueness, and an active-session partial unique index are part of the migration chain. SQLite foreign-key enforcement is enabled on each engine connection.
 
 ## Migration and protected configuration
 
-Initial migration: `c99c8cea30d4_initial_operational_schema.py`. Constraint follow-up: `302143cb2b2a_bound_response_and_review_scores.py`. Startup runs `python -m app.db.seed`, which upgrades Alembic to `head` before seeding. Manual command from `backend/`:
+Initial migration: `c99c8cea30d4_initial_operational_schema.py`. M02 integrity revision: `302143cb2b2a_bound_response_and_review_scores.py`. M03 oral-processing revision: `f70ab81c4d20_live_oral_assessment.py`. M04 review revisions: `d6e40a9f01b7_ai_evaluation_and_teacher_review.py` and `e391b4f7026c_restore_rubric_score_guards.py`. Startup runs `python -m app.db.seed`, which upgrades Alembic to `head` before seeding. Manual command from `backend/`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
@@ -40,7 +40,13 @@ Assessment maximum points equal the sum of the criterion maximums. Criteria use 
 
 Allowed values are `in_progress`, `submitted`, `awaiting_review`, `finalized`, and `processing_failed`. M02 only creates/retrieves in-progress sessions. Its first session question snapshots the first approved assessment question in the same transaction. A partial unique index prevents duplicate in-progress sessions for one student/assessment. Session creation does not imply submission.
 
-The separate `AssessmentQuestion` and `SessionQuestion` records preserve the difference between configured prompts and prompts actually presented. M03 can append bounded follow-ups with `question_type='follow_up'`, parent pointers, and sequence values.
+The separate `AssessmentQuestion` and `SessionQuestion` records preserve the difference between configured prompts and prompts actually presented. M03 appends bounded follow-ups with `question_type='follow_up'`, parent pointers, and sequence values. Completed processing moves the session to `submitted`; valid AI evaluation moves it to `awaiting_review`; only explicit teacher finalization moves it to `finalized`. Provider errors retain audio/transcripts and create failed evaluation attempts; they never finalize or convert missing evidence to zero.
+
+## M04 evidence and review integrity
+
+Each evaluation has a unique attempt number per session; a partial unique index permits only one `processing` evaluation per session. Each valid AI draft includes every approved criterion exactly once. The backend validates points against criterion maximums and validates evidence excerpts against the cited response's original transcript. A foreign key records the evidence response. If any criterion lacks sufficient evidence, its draft score and overall AI total are nullable. SQLite triggers keep original AI recommendation/evidence immutable, retain per-criterion score bounds, and lock finalized teacher scores and review rows. Corrected transcript text, teacher criterion decisions, final score and feedback remain separate from AI output.
+
+Maximum assessment score is the sum of criterion maximums; no weights are used. A teacher explicitly scores every criterion before finalization, and the server calculates the final total.
 
 ## Deferred research entities
 

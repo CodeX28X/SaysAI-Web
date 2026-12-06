@@ -36,11 +36,34 @@ Configured models `openai/gpt-oss-120b` and `whisper-large-v3-turbo` were checke
 ### Manual microphone check
 
 Run `.\scripts\start-dev.ps1`, open `http://127.0.0.1:5173`, choose an enrolled demo student, open “Live Oral Practice - Metaphor”, start/resume the session, choose **Check microphone**, accept the browser microphone prompt, record a short synthetic educational answer, stop, preview, and submit. Confirm a transcript and next question appear, then continue until the confirmation says the session was submitted. Switch to the demo teacher and confirm the submitted attempt is visible. Use only a consenting adult voice or the provided synthetic audio; no real learner data.
-- No M04 rubric scoring or teacher review has been implemented.
+- M04 rubric scoring and teacher review were delivered in the next milestone.
 
 ## M04 — Rubric analysis and teacher review
 
-**Status: Not started.** AI recommendations must remain separate from teacher-confirmed outcomes.
+**Status: Implemented; PARTIAL verification.** Added a persisted evaluation attempt lifecycle (`processing`, `draft`, `failed`), strict structured Groq rubric evaluation, server-side validation of exact criteria, score bounds and transcript evidence, null scores for insufficient evidence, teacher review queue/details, separate transcript corrections, per-criterion teacher decisions, explicit finalization, immutable final review, and finalized student result access. Teacher dashboards and assessment attempts show real session/review statuses. Added Alembic revisions `d6e40a9f01b7` and `e391b4f7026c`; the follow-up preserves score-bound triggers after SQLite batch rebuilding.
+
+### M04 verification
+
+- Initial regression uncovered that SQLite batch rebuilding removed M03 rubric-score bound triggers. Added `e391b4f7026c`; migration now reaches head and the original database bound test passes.
+- Final `scripts/check.ps1`: TypeScript validation passed, Oxlint passed with no warnings, production build passed, and **26 backend tests passed**. One upstream Starlette/AnyIO deprecation warning remains.
+- Live provider readiness returned both configured models as available: `openai/gpt-oss-120b` and `whisper-large-v3-turbo`. Groq's current [structured outputs documentation](https://console.groq.com/docs/structured-outputs) lists GPT-OSS 120B as supporting strict JSON Schema mode.
+- Live rubric evaluation on the existing synthetic completed session succeeded and persisted in **3.12 seconds**. Groq marked the criterion insufficiently supported and returned no AI numeric score; the system retained null rather than inferring zero.
+- Reviewed original synthetic audio/transcript. The teacher explicitly assigned 2/4 for a relevant explanation without surrounding textual evidence, supplied feedback, and finalized. The AI null score/evidence state remained unchanged. The student result endpoint returned a score only after finalization. Teacher-owned audio retrieval returned 200 (398,178 bytes).
+- A fresh FastAPI app lifespan read the finalized session back from SQLite, verifying persistence. Workspace services were restarted and the script's idempotent seed completed.
+- Browser inspection verified the teacher dashboard, review queue, result header, details/rubric/conversation tabs, audio player availability, and finalized student result. Desktop layout inspected at 1280×900; narrow teacher review and student result layouts were inspected at 390×844 with no horizontal page overflow. No browser console errors/warnings were captured.
+- The finalization API and explicit teacher scoring were verified live; the finalization confirmation dialog was not opened in the browser because the existing synthetic live session was already finalized before the browser pass. The adjustment/finalization controls are therefore not fully browser-verified.
+- Screenshots were captured/viewed in the browser session; the browser integration did not provide local export paths, so no screenshot files were added to the repository.
+- Physical microphone and live M03 microphone workflow remain unverified from M03; the M04 browser pass did not retest assessment creation. No M05 work was started. No research records or real learner information were used.
+
+### M04 limitations
+
+- AI analysis is based on original transcripts; re-analysis specifically against corrected transcript versions is deferred.
+- AI recommendations are not grades. The teacher must choose every criterion score and explicitly finalize.
+- Demo identity selection remains open and is unsuitable for production or real learner data.
+
+### Manual browser verification remaining
+
+Run `.\scripts\start-dev.ps1`, open `http://127.0.0.1:5173`, select an enrolled demo student, and use a new available published assessment. Choose **Check microphone**, accept the browser permission prompt, record and submit a consenting adult synthetic educational answer, and continue until the session is submitted. Switch to Mara Cruz, open **Results & review**, run **Generate analysis**, inspect the Details, Rubric Results and Conversation tabs, adjust a score, save feedback, and use **Review & Finalize** to verify its confirmation dialog. Then choose the same student and verify the finalized result. Use only fictional data and consenting adult audio.
 
 ## M05 — End-to-end testing and pitch preparation
 

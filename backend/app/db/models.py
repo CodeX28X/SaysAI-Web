@@ -185,6 +185,7 @@ class AssessmentSession(Base):
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     processing_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    teacher_feedback_draft: Mapped[str | None] = mapped_column(Text, nullable=True)
     assessment: Mapped[Assessment] = relationship(back_populates="sessions")
     student: Mapped[StudentProfile] = relationship()
     questions: Mapped[list["SessionQuestion"]] = relationship(back_populates="session", cascade="all, delete-orphan", order_by="SessionQuestion.sequence")
@@ -241,6 +242,7 @@ class StudentResponse(Base):
     transcription_language: Mapped[str | None] = mapped_column(String(80), nullable=True)
     transcription_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
     transcription_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    transcript_corrected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     advancement_status: Mapped[str] = mapped_column(String(24), default="not_started", server_default="not_started")
     advancement_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
     advancement_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -253,17 +255,28 @@ class StudentResponse(Base):
 class AIEvaluation(Base):
     __tablename__ = "ai_evaluations"
     __table_args__ = (
-        CheckConstraint("status IN ('draft', 'failed')", name="status_valid"),
+        CheckConstraint("status IN ('processing', 'draft', 'failed')", name="status_valid"),
         CheckConstraint("total_points >= 0", name="total_nonnegative"),
-        CheckConstraint("draft_score >= 0 AND draft_score <= total_points", name="draft_score_bounded"),
+        CheckConstraint("draft_score IS NULL OR draft_score BETWEEN 0 AND total_points", name="draft_score_bounded"),
+        UniqueConstraint("session_id", "attempt_number"),
+        Index("uq_ai_evaluations_one_processing", "session_id", unique=True, sqlite_where=text("status = 'processing'")),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("assessment_sessions.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft")
-    draft_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    draft_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     total_points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     explanation: Mapped[str] = mapped_column(Text, default="")
+    strengths: Mapped[list[str]] = mapped_column(JSON, default=list)
+    areas_for_improvement: Mapped[list[str]] = mapped_column(JSON, default=list)
+    model_identifier: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    attempt_number: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    source_transcript_version: Mapped[str] = mapped_column(String(30), default="original", server_default="original")
+    insufficient_evidence: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    failure_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.current_timestamp())
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.current_timestamp())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     session: Mapped[AssessmentSession] = relationship(back_populates="evaluations")
     rubric_scores: Mapped[list["RubricScore"]] = relationship(back_populates="evaluation", cascade="all, delete-orphan")
 
@@ -272,16 +285,19 @@ class RubricScore(Base):
     __tablename__ = "rubric_scores"
     __table_args__ = (
         UniqueConstraint("evaluation_id", "criterion_id", name="uq_rubric_scores_evaluation_criterion"),
-        CheckConstraint("ai_recommended_points >= 0", name="ai_score_nonnegative"),
+        CheckConstraint("ai_recommended_points IS NULL OR ai_recommended_points >= 0", name="ai_score_nonnegative"),
         CheckConstraint("teacher_confirmed_points IS NULL OR teacher_confirmed_points >= 0", name="teacher_score_nonnegative"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     evaluation_id: Mapped[int] = mapped_column(ForeignKey("ai_evaluations.id", ondelete="CASCADE"), index=True)
     criterion_id: Mapped[int] = mapped_column(ForeignKey("rubric_criteria.id", ondelete="RESTRICT"), index=True)
-    ai_recommended_points: Mapped[int] = mapped_column(Integer)
+    ai_recommended_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
     explanation: Mapped[str] = mapped_column(Text)
     transcript_evidence: Mapped[str] = mapped_column(Text, default="")
+    evidence_response_id: Mapped[int | None] = mapped_column(ForeignKey("student_responses.id", ondelete="RESTRICT"), nullable=True, index=True)
+    insufficient_evidence: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     teacher_confirmed_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    teacher_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
     evaluation: Mapped[AIEvaluation] = relationship(back_populates="rubric_scores")
     criterion: Mapped[RubricCriterion] = relationship(back_populates="rubric_scores")
 
